@@ -19,6 +19,9 @@ import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.PixelFormat
+import android.graphics.RectF
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
@@ -387,11 +390,12 @@ class MainActivity : ComponentActivity() {
         const val VIDEO_SHAPE_JS = "(function(){var a=document.querySelectorAll('video');var p=null;for(var i=0;i<a.length;i++){if(!a[i].paused&&a[i].videoWidth){p=a[i];break}}if(!p&&a.length)p=a[0];return p&&p.videoWidth?p.videoWidth+'x'+p.videoHeight:''})()"
         const val AUDIO_JS = "(function(){var m=document.querySelectorAll('audio,video');for(var i=0;i<m.length;i++){var e=m[i];if(!e.paused&&!e.ended&&e.readyState>2&&!e.muted&&e.volume>0)return true}return false})()"
 
-        // Crisp high-contrast lowercase "d" badge in Royal Blue & Sky Blue
-        const val LOGO_SVG = """<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="11" fill="var(--royal)" stroke="var(--sky)" stroke-width="1.4"/><path d="M15 5.2v13.6h-2.5v-1.5a4.6 4.6 0 1 1 0-10.6V5.2H15zm-2.5 4.3a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8z" fill="#FFFFFF"/></svg>"""
+        // Crisp high-contrast lowercase "b" badge (for beearo) in Royal Blue & Sky Blue
+        const val LOGO_SVG = """<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="11" fill="var(--royal)" stroke="var(--sky)" stroke-width="1.4"/><g transform="translate(24 0) scale(-1 1)"><path d="M15 5.2v13.6h-2.5v-1.5a4.6 4.6 0 1 1 0-10.6V5.2H15zm-2.5 4.3a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8z" fill="#FFFFFF"/></g></svg>"""
 
         // Obsidian & Graphite start page with Deeper Royal Blue (#2563EB) solid buttons and Brighter Sky Blue (#38BDF8) highlights/focus rings
         const val START_CSS = """
+@font-face{font-family:'Poppins';font-style:normal;font-weight:700;src:url(data:font/woff;base64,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) format('woff')}
 :root{--bg:#F8FAFC;--fg:#0F172A;--mute:#64748B;--card:#FFFFFF;--fld:#EEF2F6;--royal:#2563EB;--sky:#0284C7;--sky-tint:rgba(2,132,199,.14);--acc-ink:#FFFFFF;--sh:0 6px 18px rgba(15,23,42,.08);--line:rgba(37,99,235,.16);--chip-bdr:rgba(15,23,42,.12)}
 html.dark{--bg:#090A0F;--fg:#F3F4F6;--mute:#9CA3AF;--card:#131622;--fld:#131622;--royal:#2563EB;--sky:#38BDF8;--sky-tint:rgba(56,189,248,.14);--acc-ink:#FFFFFF;--sh:0 8px 24px rgba(0,0,0,.55),0 0 0 1px rgba(31,36,51,.9);--line:rgba(56,189,248,.22);--chip-bdr:#1F2433}
 *{box-sizing:border-box}
@@ -399,7 +403,7 @@ body{margin:0 auto;padding:max(20px,4vh) 0 44px;max-width:560px;background:var(-
 .brand{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:16px;white-space:nowrap}
 .logo{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:999px;background:var(--fld);border:1px solid var(--line);box-shadow:var(--sh);flex:0 0 auto;overflow:hidden}
 .logo svg{width:34px;height:34px}
-h1{color:var(--sky);font-size:32px;margin:0;line-height:1;letter-spacing:-.02em}
+h1{color:var(--sky);font-family:'Poppins',sans-serif;font-weight:700;font-size:32px;margin:0;line-height:1;letter-spacing:-.01em}
 .sf{margin:0 16px;position:relative}
 input{width:100%;padding:15px 86px 15px 20px;border-radius:999px;border:1px solid var(--chip-bdr);background:var(--fld);color:var(--fg);font-size:16px;box-shadow:var(--sh);outline:none;transition:border-color .18s ease,box-shadow .18s ease}
 input:focus{border-color:var(--sky);box-shadow:0 0 0 3px var(--sky-tint)}
@@ -443,7 +447,8 @@ details[open] summary.nh::after{content:"\25B4";margin-left:10px;color:var(--sky
 .vt{position:relative;width:236px;height:132px;border-radius:16px;border:1px solid var(--chip-bdr);overflow:hidden;background:var(--card);box-shadow:var(--sh)}
 .vc:active .vt,.vc:hover .vt{border-color:var(--sky)}
 .vt img{width:100%;height:100%;object-fit:cover;display:block}
-.vp{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:999px;background:rgba(37,99,235,.88);border:1px solid var(--sky);color:#fff;text-align:center;line-height:42px;font-size:16px;box-shadow:0 4px 14px rgba(0,0,0,.45)}
+.vp{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:999px;background:rgba(37,99,235,.88);border:1px solid var(--sky);display:flex;align-items:center;justify-content:center;font-size:0;line-height:0;overflow:hidden;box-shadow:0 4px 14px rgba(0,0,0,.45)}
+.vp::after{content:"";display:block;width:0;height:0;margin-left:4px;border-style:solid;border-width:8px 0 8px 13px;border-color:transparent transparent transparent #fff}
 .vn{font-size:14px;line-height:1.32;margin-top:8px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;word-break:break-word}
 .nw{flex:0 0 244px;display:block;background:var(--card);border:1px solid var(--chip-bdr);border-radius:16px;overflow:hidden;box-shadow:var(--sh);color:var(--fg);text-decoration:none;scroll-snap-align:start}
 .nw:active,.nw:hover{border-color:var(--sky)}
@@ -508,6 +513,183 @@ details[open] summary.nh::after{content:"\25B4";margin-left:10px;color:var(--sky
                 }
             }
         }
+    }
+
+    /** Outline icons on a 24-unit grid, matching the stroke style of the toolbar icons. */
+    private class MenuIcon(private val kind: String, private val color: Int) : Drawable() {
+        private var alphaValue = 255
+        private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = 2f
+            strokeCap = Paint.Cap.ROUND
+            strokeJoin = Paint.Join.ROUND
+        }
+        private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+
+        override fun draw(canvas: Canvas) {
+            val b = bounds
+            if (b.isEmpty) return
+            val sc = minOf(b.width(), b.height()) / 24f
+            stroke.color = color
+            fill.color = color
+            stroke.alpha = alphaValue
+            fill.alpha = alphaValue
+            canvas.save()
+            canvas.translate(b.left + (b.width() - 24f * sc) / 2f, b.top + (b.height() - 24f * sc) / 2f)
+            canvas.scale(sc, sc)
+
+            fun line(x1: Float, y1: Float, x2: Float, y2: Float) = canvas.drawLine(x1, y1, x2, y2, stroke)
+            fun box(l: Float, t: Float, r: Float, bt: Float, rad: Float) =
+                canvas.drawRoundRect(RectF(l, t, r, bt), rad, rad, stroke)
+            fun dot(x: Float, y: Float, r: Float) = canvas.drawCircle(x, y, r, fill)
+            fun ring(x: Float, y: Float, r: Float) = canvas.drawCircle(x, y, r, stroke)
+            fun path(build: Path.() -> Unit) {
+                val p = Path()
+                p.build()
+                canvas.drawPath(p, stroke)
+            }
+
+            when (kind) {
+                "new_tab" -> {
+                    box(3f, 4f, 21f, 20f, 3f)
+                    line(12f, 8.5f, 12f, 15.5f)
+                    line(8.5f, 12f, 15.5f, 12f)
+                }
+                "bookmark" -> path {
+                    moveTo(6f, 3.5f); lineTo(18f, 3.5f); lineTo(18f, 20.5f); lineTo(12f, 16f); lineTo(6f, 20.5f); close()
+                }
+                "history" -> {
+                    ring(12f, 12f, 9f)
+                    path { moveTo(12f, 7f); lineTo(12f, 12f); lineTo(15.5f, 14f) }
+                }
+                "download" -> {
+                    line(12f, 4f, 12f, 15f)
+                    path { moveTo(7f, 10.5f); lineTo(12f, 15.5f); lineTo(17f, 10.5f) }
+                    line(5f, 19.5f, 19f, 19.5f)
+                }
+                "link" -> {
+                    canvas.save()
+                    canvas.rotate(-45f, 12f, 12f)
+                    box(1.5f, 9f, 13.5f, 15f, 3f)
+                    box(10.5f, 9f, 22.5f, 15f, 3f)
+                    canvas.restore()
+                }
+                "qr" -> {
+                    box(3f, 3f, 10f, 10f, 1.5f); box(14f, 3f, 21f, 10f, 1.5f); box(3f, 14f, 10f, 21f, 1.5f)
+                    canvas.drawRect(5.5f, 5.5f, 7.5f, 7.5f, fill)
+                    canvas.drawRect(16.5f, 5.5f, 18.5f, 7.5f, fill)
+                    canvas.drawRect(5.5f, 16.5f, 7.5f, 18.5f, fill)
+                    canvas.drawRect(14f, 14f, 16.5f, 16.5f, fill)
+                    canvas.drawRect(18.5f, 14f, 21f, 16.5f, fill)
+                    canvas.drawRect(14f, 18.5f, 16.5f, 21f, fill)
+                    canvas.drawRect(18.5f, 18.5f, 21f, 21f, fill)
+                }
+                "reader" -> {
+                    box(4f, 3f, 20f, 21f, 2.5f)
+                    line(8f, 8f, 16f, 8f); line(8f, 12f, 16f, 12f); line(8f, 16f, 13f, 16f)
+                }
+                "desktop" -> {
+                    box(3f, 4f, 21f, 16f, 2f)
+                    line(9f, 20f, 15f, 20f); line(12f, 16f, 12f, 20f)
+                }
+                "vr" -> {
+                    box(2f, 7.5f, 22f, 17f, 4f)
+                    path { moveTo(9.5f, 17f); cubicTo(10.5f, 13.5f, 13.5f, 13.5f, 14.5f, 17f) }
+                    dot(7f, 12f, 1.2f); dot(17f, 12f, 1.2f)
+                }
+                "fullscreen" -> {
+                    path { moveTo(4f, 9f); lineTo(4f, 4f); lineTo(9f, 4f) }
+                    path { moveTo(15f, 4f); lineTo(20f, 4f); lineTo(20f, 9f) }
+                    path { moveTo(20f, 15f); lineTo(20f, 20f); lineTo(15f, 20f) }
+                    path { moveTo(9f, 20f); lineTo(4f, 20f); lineTo(4f, 15f) }
+                }
+                "text_size" -> {
+                    path { moveTo(3.5f, 7f); lineTo(3.5f, 5f); lineTo(13.5f, 5f); lineTo(13.5f, 7f) }
+                    line(8.5f, 5f, 8.5f, 19f)
+                    line(14f, 12f, 20.5f, 12f); line(17.25f, 12f, 17.25f, 19f)
+                }
+                "pause" -> {
+                    ring(12f, 12f, 9f)
+                    line(10f, 8.5f, 10f, 15.5f); line(14f, 8.5f, 14f, 15.5f)
+                }
+                "cookie" -> {
+                    ring(12f, 12f, 9f)
+                    dot(9f, 10f, 1.2f); dot(14.5f, 9f, 1.2f); dot(12f, 15f, 1.2f); dot(16f, 14f, 1.2f)
+                }
+                "trash" -> {
+                    line(4f, 7f, 20f, 7f)
+                    path { moveTo(9f, 7f); lineTo(9f, 4f); lineTo(15f, 4f); lineTo(15f, 7f) }
+                    path { moveTo(6f, 7f); lineTo(7f, 20f); lineTo(17f, 20f); lineTo(18f, 7f) }
+                    line(10f, 11f, 10f, 16f); line(14f, 11f, 14f, 16f)
+                }
+                "globe" -> {
+                    ring(12f, 12f, 9f)
+                    canvas.drawOval(RectF(8f, 3f, 16f, 21f), stroke)
+                    line(3f, 12f, 21f, 12f)
+                }
+                "palette" -> {
+                    ring(12f, 12f, 9f)
+                    dot(8f, 9.5f, 1.3f); dot(12f, 7.5f, 1.3f); dot(16f, 9.5f, 1.3f)
+                    ring(13f, 14.5f, 2f)
+                }
+                "image" -> {
+                    box(3f, 4f, 21f, 20f, 2.5f)
+                    dot(9f, 9f, 1.8f)
+                    path { moveTo(3.5f, 17f); lineTo(9f, 12f); lineTo(13f, 16f); lineTo(16f, 13f); lineTo(20.5f, 17.5f) }
+                }
+                "news" -> {
+                    box(4f, 3f, 20f, 21f, 2.5f)
+                    line(8f, 8f, 16f, 8f); line(8f, 12f, 16f, 12f); line(8f, 16f, 12f, 16f)
+                }
+                "video" -> {
+                    box(3f, 5.5f, 21f, 18.5f, 3f)
+                    val tri = Path()
+                    tri.moveTo(10f, 9.5f); tri.lineTo(15.5f, 12f); tri.lineTo(10f, 14.5f); tri.close()
+                    canvas.drawPath(tri, fill)
+                }
+                "cloud" -> path {
+                    moveTo(7f, 18f); lineTo(17.5f, 18f)
+                    cubicTo(20f, 18f, 21f, 16.2f, 21f, 14.5f)
+                    cubicTo(21f, 12.6f, 19.5f, 11.2f, 17.6f, 11.1f)
+                    cubicTo(17.2f, 8.2f, 14.9f, 6f, 12f, 6f)
+                    cubicTo(9.5f, 6f, 7.5f, 7.6f, 6.8f, 9.8f)
+                    cubicTo(4.7f, 10.2f, 3.5f, 11.9f, 3.5f, 14f)
+                    cubicTo(3.5f, 16.2f, 5f, 18f, 7f, 18f)
+                    close()
+                }
+                "help" -> {
+                    ring(12f, 12f, 9f)
+                    path { moveTo(9.5f, 9.5f); cubicTo(9.5f, 7f, 14.5f, 7f, 14.5f, 10f); cubicTo(14.5f, 12f, 12f, 12f, 12f, 14f) }
+                    dot(12f, 17f, 1.2f)
+                }
+                "warning" -> {
+                    path { moveTo(12f, 3.5f); lineTo(21.5f, 20f); lineTo(2.5f, 20f); close() }
+                    line(12f, 10f, 12f, 14.5f)
+                    dot(12f, 17.2f, 1.2f)
+                }
+                "check" -> path { moveTo(5f, 12.5f); lineTo(10f, 17.5f); lineTo(19f, 7f) }
+                "close" -> {
+                    line(6f, 6f, 18f, 18f)
+                    line(18f, 6f, 6f, 18f)
+                }
+                else -> ring(12f, 12f, 8f)
+            }
+            canvas.restore()
+        }
+
+        override fun setAlpha(alpha: Int) {
+            alphaValue = alpha
+            invalidateSelf()
+        }
+
+        override fun setColorFilter(colorFilter: android.graphics.ColorFilter?) {
+            stroke.colorFilter = colorFilter
+            fill.colorFilter = colorFilter
+            invalidateSelf()
+        }
+
+        @Suppress("OVERRIDE_DEPRECATION")
+        override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
     }
 
     private object QrCode {
@@ -622,7 +804,7 @@ details[open] summary.nh::after{content:"\25B4";margin-left:10px;color:var(--sky
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, error ->
             try {
-                val report = "diddu crash on " + Build.MANUFACTURER + " " + Build.MODEL + ", Android " + Build.VERSION.RELEASE + "\n" +
+                val report = "beearo crash on " + Build.MANUFACTURER + " " + Build.MODEL + ", Android " + Build.VERSION.RELEASE + "\n" +
                     Log.getStackTraceString(error).take(20000)
                 File(dir, "crash.log").writeText(report)
                 appendCrashHistoryTo(dir, report)
@@ -644,7 +826,7 @@ details[open] summary.nh::after{content:"\25B4";margin-left:10px;color:var(--sky
         if (text.isBlank()) return
         appendCrashHistory(text)
         dlg()
-            .setTitle("diddu closed unexpectedly")
+            .setTitle("beearo closed unexpectedly")
             .setMessage("Share the crash details with the developer? Nothing is sent automatically.")
             .setPositiveButton("Share") { _, _ -> shareText(text) }
             .setNegativeButton("Dismiss", null)
@@ -796,7 +978,7 @@ details[open] summary.nh::after{content:"\25B4";margin-left:10px;color:var(--sky
         prefs.edit().putBoolean("asked_notif", true).apply()
         dlg()
             .setTitle("Background audio")
-            .setMessage("Allow notifications so diddu can show when audio keeps playing in the background?")
+            .setMessage("Allow notifications so beearo can show when audio keeps playing in the background?")
             .setPositiveButton("Continue") { _, _ ->
                 notifPerm.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
@@ -1229,7 +1411,7 @@ details[open] summary.nh::after{content:"\25B4";margin-left:10px;color:var(--sky
 
     private fun updateReloadButton() {
         val loading = currentOrNull()?.loading == true
-        reloadBtn.setImageDrawable(IconDrawable(if (loading) "close" else "reload", INK))
+        reloadBtn.setImageDrawable(makeIcon(if (loading) "close" else "reload", INK))
         reloadBtn.contentDescription = if (loading) "Stop" else "Reload"
         updateLock()
     }
@@ -1252,7 +1434,7 @@ details[open] summary.nh::after{content:"\25B4";margin-left:10px;color:var(--sky
             }
             else -> "search"
         }
-        lockIcon.setImageDrawable(IconDrawable(kind, color))
+        lockIcon.setImageDrawable(makeIcon(kind, color))
         lockIcon.contentDescription = when (kind) {
             "lock" -> "Secure connection"
             "warning" -> "Connection not secure"
@@ -1616,7 +1798,7 @@ details[open] summary.nh::after{content:"\25B4";margin-left:10px;color:var(--sky
         s.safeBrowsingEnabled = true
         s.setSupportMultipleWindows(true)
         applyClientIdentity(s, tab.desktop, tab.desktop)
-        web.addJavascriptInterface(PageBridge(tab), "DidduBridge")
+        web.addJavascriptInterface(PageBridge(tab), "BeearoBridge")
 
         web.webViewClient = object : WebViewClient() {
             override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
@@ -1799,7 +1981,7 @@ details[open] summary.nh::after{content:"\25B4";margin-left:10px;color:var(--sky
                 if (failing != null && failing == view?.url) {
                     dlg()
                         .setTitle("Connection not secure")
-                        .setMessage("This site's security certificate isn't valid, so diddu blocked it.")
+                        .setMessage("This site's security certificate isn't valid, so beearo blocked it.")
                         .setPositiveButton("OK", null)
                         .show()
                 }
@@ -2086,7 +2268,7 @@ details[open] summary.nh::after{content:"\25B4";margin-left:10px;color:var(--sky
 
         return "<!doctype html><html" + (if (dark) " class=\"dark\"" else "") + "><head><meta charset=\"utf-8\">" +
             "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><style>" + START_CSS + "</style></head><body>" +
-            "<div class=\"brand\"><span class=\"logo\">" + LOGO_SVG + "</span><h1>diddu</h1></div>" +
+            "<div class=\"brand\"><span class=\"logo\">" + LOGO_SVG + "</span><h1>beearo</h1></div>" +
             "<form class=\"sf\" onsubmit=\"return go()\">" +
             (if (icons) "<span class=\"sic sic-eng\"><img referrerpolicy=\"no-referrer\" src=\"" + esc(engineIconUrl()) + "\" onerror=\"this.parentElement.style.display='none'\"></span>" else "") +
             "<input id=\"q\" name=\"q\" placeholder=\"Search the web or type an address\" style=\"padding-left:" + (if (icons) "48px" else "20px") + "\" " +
@@ -2265,7 +2447,7 @@ details[open] summary.nh::after{content:"\25B4";margin-left:10px;color:var(--sky
         }
         try {
             val values = ContentValues()
-            values.put(MediaStore.Images.Media.DISPLAY_NAME, "diddu_" + System.currentTimeMillis() + ".jpg")
+            values.put(MediaStore.Images.Media.DISPLAY_NAME, "beearo_" + System.currentTimeMillis() + ".jpg")
             values.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
             val uri = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
             if (uri == null) {
@@ -2417,7 +2599,7 @@ details[open] summary.nh::after{content:"\25B4";margin-left:10px;color:var(--sky
             sb.append("\" href=\"").append(esc(v.second)).append("\">")
                 .append("<div class=\"vt\"><img loading=\"lazy\" referrerpolicy=\"no-referrer\" src=\"").append(esc(secureImage(v.third)))
                 .append("\" onerror=\"var c=this.closest('.vc');if(c)c.remove()\">")
-                .append("<span class=\"vp\">▶</span></div><div class=\"vn\">").append(esc(v.first)).append("</div></a>")
+                .append("<span class=\"vp\"></span></div><div class=\"vn\">").append(esc(v.first)).append("</div></a>")
         }
         sb.append("</div></details>")
         return sb.toString()
@@ -2435,7 +2617,7 @@ details[open] summary.nh::after{content:"\25B4";margin-left:10px;color:var(--sky
         val conn = URL(upgradeHttps(feedUrl)).openConnection() as HttpURLConnection
         conn.connectTimeout = 4000
         conn.readTimeout = 4000
-        conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Android) diddu")
+        conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Android) beearo")
         try {
             val parser = Xml.newPullParser()
             parser.setInput(conn.inputStream, null)
@@ -2547,7 +2729,7 @@ details[open] summary.nh::after{content:"\25B4";margin-left:10px;color:var(--sky
         val conn = URL(upgradeHttps(feed)).openConnection() as HttpURLConnection
         conn.connectTimeout = 3000
         conn.readTimeout = 3000
-        conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Android) diddu")
+        conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Android) beearo")
         try {
             val parser = Xml.newPullParser()
             parser.setInput(conn.inputStream, null)
@@ -3388,7 +3570,7 @@ details[open] summary.nh::after{content:"\25B4";margin-left:10px;color:var(--sky
         val brands = listOf(
             UserAgentMetadata.BrandVersion.Builder().setBrand("Chromium").setMajorVersion(major).setFullVersion(full).build(),
             UserAgentMetadata.BrandVersion.Builder().setBrand("Not-A.Brand").setMajorVersion("24").setFullVersion("24.0.0.0").build(),
-            UserAgentMetadata.BrandVersion.Builder().setBrand("diddu").setMajorVersion("1").setFullVersion("1.0").build()
+            UserAgentMetadata.BrandVersion.Builder().setBrand("beearo").setMajorVersion("1").setFullVersion("1.0").build()
         )
         return UserAgentMetadata.Builder()
             .setBrandVersionList(brands)
@@ -3549,7 +3731,7 @@ details[open] summary.nh::after{content:"\25B4";margin-left:10px;color:var(--sky
             "function goWithQuery(v){if(!v){return false;}if(isDomain(v)){var loc=/^(localhost|\\d{1,3}(\\.\\d{1,3}){3})([:\\/?#]|$)/i.test(v);location.href=/^https?:\\/\\//i.test(v)?v:(loc?'http://':'https://')+v;return false;}location.href='rweb://s?k='+cur+'&q='+encodeURIComponent(v);return false;}" +
             "function go(){return goWithQuery(document.getElementById('q').value.trim());}" +
             "window._renderSugg=function(list,recents){var box=document.getElementById('sugg');if(!box)return;list=Array.isArray(list)?list:[];recents=Array.isArray(recents)?recents:[];var seen={},all=[];recents.forEach(function(r){seen[String(r).toLowerCase()]=1;all.push([r,true]);});list.forEach(function(x){var k=String(x).toLowerCase();if(!seen[k]){seen[k]=1;all.push([x,false]);}});if(!all.length){box.style.display='none';box.innerHTML='';return;}box.innerHTML='';all.forEach(function(it){var btn=document.createElement('button');btn.type='button';btn.className='sugg-item';btn.textContent=(it[1]?'\u21BA  ':'')+it[0];btn.onclick=function(){document.getElementById('q').value=it[0];goWithQuery(it[0]);};box.appendChild(btn);});box.style.display='block';};" +
-            "window.addEventListener('DOMContentLoaded',function(){var inp=document.getElementById('q');if(inp){var t=null;inp.addEventListener('input',function(){clearTimeout(t);var val=inp.value;t=setTimeout(function(){if(window.DidduBridge&&DidduBridge.requestSuggestions){DidduBridge.requestSuggestions(val);} },160);});}setTimeout(function(){_secReady=true;},80);});" +
+            "window.addEventListener('DOMContentLoaded',function(){var inp=document.getElementById('q');if(inp){var t=null;inp.addEventListener('input',function(){clearTimeout(t);var val=inp.value;t=setTimeout(function(){if(window.BeearoBridge&&BeearoBridge.requestSuggestions){BeearoBridge.requestSuggestions(val);} },160);});}setTimeout(function(){_secReady=true;},80);});" +
             "var _secReady=false;" +
             "function saveSec(d){if(!_secReady)return;var k=d.getAttribute('data-sec');if(k){location.href='rweb://toggle?k='+encodeURIComponent(k)+'&v='+(d.open?'1':'0');}}function filterCategory(s,c,b){if(typeof c==='undefined'){return;}var r=document.getElementById(s==='vids'?'vids':'news');if(!r){return;}" +
             "r.querySelectorAll(s==='vids'?'.vc':'.nw').forEach(function(e){var late=e.getAttribute('data-late')==='1';" +
@@ -3896,12 +4078,28 @@ details[open] summary.nh::after{content:"\25B4";margin-left:10px;color:var(--sky
         launch.action = Intent.ACTION_VIEW
         launch.data = Uri.parse(t.url)
         launch.putExtra("app_mode", true)
-        val info = ShortcutInfo.Builder(this, "site-" + host)
+        // A new id every time: if a shortcut with the same id was pinned before, Android only updates it quietly
+        // and never shows the "Add to home screen" prompt, which looked like nothing happened.
+        val info = ShortcutInfo.Builder(this, "site-" + host + "-" + System.currentTimeMillis())
             .setShortLabel(label)
+            .setLongLabel(label)
             .setIcon(letterIcon(host.removePrefix("www.").take(1).uppercase()))
             .setIntent(launch)
             .build()
-        sm.requestPinShortcut(info, null)
+        val asked = try {
+            sm.requestPinShortcut(info, null)
+        } catch (e: Exception) {
+            false
+        }
+        if (asked) {
+            dlg()
+                .setTitle("Add to home screen")
+                .setMessage("Confirm the prompt from your launcher to add " + label + ".\n\nIf no prompt appeared, open Settings → Apps → beearo → Permissions and allow \"Home screen shortcuts\" (some phones keep it off by default), then try again.")
+                .setPositiveButton("OK", null)
+                .show()
+        } else {
+            toast("Your launcher refused the shortcut. Allow home screen shortcuts for beearo in Settings.")
+        }
     }
 
     private fun loadAdBlockSettings() {
@@ -4085,9 +4283,16 @@ details[open] summary.nh::after{content:"\25B4";margin-left:10px;color:var(--sky
 
     private fun ripple(): Drawable = RippleDrawable(ColorStateList.valueOf(SKY_GLOW), null, null)
 
+    // The shared IconDrawable only draws these. Every other icon used in the menus and sheets is drawn by MenuIcon,
+    // which is why New tab, Bookmark, History, Downloads, Copy link and QR code had empty circles before.
+    private val nativeIcons = setOf("back", "forward", "home", "menu", "reload", "shield", "share", "search", "lock")
+
+    private fun makeIcon(kind: String, color: Int): Drawable =
+        if (kind in nativeIcons) IconDrawable(kind, color) else MenuIcon(kind, color)
+
     private fun icon(kind: String, color: Int): ImageView {
         val iv = ImageView(this)
-        iv.setImageDrawable(IconDrawable(kind, color))
+        iv.setImageDrawable(makeIcon(kind, color))
         iv.scaleType = ImageView.ScaleType.FIT_CENTER
         return iv
     }
@@ -4367,7 +4572,7 @@ details[open] summary.nh::after{content:"\25B4";margin-left:10px;color:var(--sky
         badge.setTypeface(badge.typeface, Typeface.BOLD)
         badge.setTextColor(if (t.priv || selected) SKY else INK)
         badge.background = surfaceDrawable(BG, 999f, if (selected) SKY else HAIRLINE, 1)
-        badge.text = if (t.priv) "\uD83D\uDD76" else (t.title.trim().take(1).uppercase().ifEmpty { "d" })
+        badge.text = if (t.priv) "\uD83D\uDD76" else (t.title.trim().take(1).uppercase().ifEmpty { "b" })
         row.addView(badge, LinearLayout.LayoutParams(dp(40), dp(40)))
 
         val col = LinearLayout(this)
@@ -4551,7 +4756,7 @@ details[open] summary.nh::after{content:"\25B4";margin-left:10px;color:var(--sky
             }, rowLp())
         }
 
-        item("help", "How diddu works", "Quick tips for tabs, private mode, reading mode and blocking") { showTips() }
+        item("help", "How beearo works", "Quick tips for tabs, private mode, reading mode and blocking") { showTips() }
         item("share", "Send feedback", "Share a bug report or suggestion with the developer") { sendFeedback(null) }
         if (hasLog) {
             item("warning", "Share last crash report", "Saved on this device from an earlier unexpected close") {
@@ -4561,7 +4766,7 @@ details[open] summary.nh::after{content:"\25B4";margin-left:10px;color:var(--sky
         }
         val ver = try { packageManager.getPackageInfo(packageName, 0).versionName ?: "1.0" } catch (e: Exception) { "1.0" }
         val foot = TextView(this)
-        foot.text = "diddu " + ver + " · Android " + Build.VERSION.RELEASE
+        foot.text = "beearo " + ver + " · Android " + Build.VERSION.RELEASE
         foot.textSize = 12f
         foot.setTextColor(MUTE)
         foot.gravity = Gravity.CENTER
@@ -4579,7 +4784,7 @@ details[open] summary.nh::after{content:"\25B4";margin-left:10px;color:var(--sky
             "Home screen apps" to "Choose Add to home screen in the menu to pin any website as a full-screen app icon.",
             "Google Drive backup" to "Save your bookmarks, feeds and settings to your own Google Drive and restore them on any phone."
         )
-        val (d, _, list) = listSheet("How diddu works")
+        val (d, _, list) = listSheet("How beearo works")
         for ((head, body) in tips) {
             val card = LinearLayout(this)
             card.orientation = LinearLayout.VERTICAL
@@ -4618,7 +4823,7 @@ details[open] summary.nh::after{content:"\25B4";margin-left:10px;color:var(--sky
             .setPositiveButton("Share") { _, _ ->
                 val note = input.text.toString().trim()
                 val ver = try { packageManager.getPackageInfo(packageName, 0).versionName ?: "1.0" } catch (e: Exception) { "1.0" }
-                val sb = StringBuilder("diddu ").append(ver).append(" · ")
+                val sb = StringBuilder("beearo ").append(ver).append(" · ")
                     .append(Build.MANUFACTURER).append(" ").append(Build.MODEL)
                     .append(" · Android ").append(Build.VERSION.RELEASE)
                 if (note.isNotEmpty()) sb.append("\n\n").append(note)
